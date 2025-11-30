@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import '../models/user.dart';
 
 class UserManagementController {
-  final String _baseUrl = 'http://192.168.1.198:3000/api';
+  final String _baseUrl = 'http://192.168.1.13:3000/api';
 
   Future<List<User>> loadUsers() async {
     final response = await http.get(Uri.parse('$_baseUrl/users'));

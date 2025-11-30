@@ -81,7 +81,10 @@ app.post('/api/login', async (req, res) => {
 
   try {
     const result = await pool.query(
-      "SELECT id, data FROM users WHERE data->>'username' = $1",
+      `SELECT u.id, u.data, ui.image_url
+       FROM users u
+       LEFT JOIN user_images ui ON ui.user_id = u.id
+       WHERE u.data->>'username' = $1`,
       [username]
     );
 
@@ -90,14 +93,17 @@ app.post('/api/login', async (req, res) => {
     }
 
     const user = result.rows[0];
+
     if (!await bcrypt.compare(password, user.data.password)) {
       return res.status(401).json({ message: 'Identifiants invalides.' });
     }
 
     const { password: _, ...safeData } = user.data;
+
     res.json({
       id: user.id.toString(),
-      ...safeData
+      ...safeData,
+      avatarUrl: user.image_url || null, // <-- envoie l'avatar
     });
   } catch (err) {
     console.error('❌ Erreur login:', err);
@@ -1206,17 +1212,108 @@ app.put('/api/reservations/:id/status', async (req, res) => {
     res.status(500).json({ error: 'Failed to update status' });
   }
 });
+// 🔹 GET PROFILE
+app.get('/api/profile/:id', async (req, res) => {
+  try {
+    // Récupère les infos de l'utilisateur
+    const result = await pool.query(
+      "SELECT id, data FROM users WHERE id = $1",
+      [req.params.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Utilisateur non trouvé." });
+    }
+
+    const user = result.rows[0].data;
+    delete user.password; // jamais renvoyer le mot de passe
+
+    // Récupère l'avatar dans user_images
+    const avatarResult = await pool.query(
+      'SELECT image_url FROM user_images WHERE user_id = $1',
+      [req.params.id]
+    );
+
+    const avatarUrl = avatarResult.rows[0]?.image_url || null;
+
+    res.json({
+      id: result.rows[0].id.toString(),
+      ...user,
+      avatarUrl
+    });
+  } catch (err) {
+    console.error("❌ Erreur GET /api/profile/:id :", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
 
 
 
 
+// 🔹 UPDATE PROFILE
+app.put('/api/profile/:id', async (req, res) => {
+  const { username, email, avatarUrl, oldPassword, newPassword, confirmPassword } = req.body;
 
+  try {
+    // Récupère l'utilisateur actuel
+    const result = await pool.query("SELECT data FROM users WHERE id = $1", [req.params.id]);
 
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: "Utilisateur non trouvé." });
+    }
 
+    const user = result.rows[0].data;
 
+    // ------------------ Gestion mot de passe ------------------
+    if (newPassword || confirmPassword) {
+      if (!oldPassword) {
+        return res.status(400).json({ message: "Ancien mot de passe requis." });
+      }
+      if (newPassword !== confirmPassword) {
+        return res.status(400).json({ message: "Les mots de passe ne correspondent pas." });
+      }
+      const match = await bcrypt.compare(oldPassword, user.password);
+      if (!match) {
+        return res.status(401).json({ message: "Ancien mot de passe incorrect." });
+      }
 
+      // Hash le nouveau mot de passe
+      user.password = await bcrypt.hash(newPassword, 10);
+    }
 
+    // ------------------ Update username & email ------------------
+    if (username) user.username = username;
+    if (email) user.email = email.toLowerCase();
 
+    // ------------------ Update database ------------------
+    await pool.query("UPDATE users SET data = $1 WHERE id = $2", [user, req.params.id]);
+
+    // ------------------ Gestion avatar ------------------
+    if (avatarUrl) {
+      const existing = await pool.query(
+        'SELECT id FROM user_images WHERE user_id = $1',
+        [req.params.id]
+      );
+
+      if (existing.rows.length > 0) {
+        await pool.query(
+          'UPDATE user_images SET image_url = $1, uploaded_at = NOW() WHERE user_id = $2',
+          [avatarUrl, req.params.id]
+        );
+      } else {
+        await pool.query(
+          'INSERT INTO user_images (user_id, image_url, uploaded_at) VALUES ($1, $2, NOW())',
+          [req.params.id, avatarUrl]
+        );
+      }
+    }
+
+    res.json({ id: req.params.id, ...user, avatarUrl: avatarUrl || null });
+  } catch (err) {
+    console.error("❌ Erreur PUT /api/profile/:id :", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
 
 
 

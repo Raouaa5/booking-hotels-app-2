@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/HotelCardData.dart';
 
 class HotelCardController with ChangeNotifier {
-  final String _baseUrl = 'http://192.168.1.198:3000/api/hotel-cards';
-  final String _wishlistUrl = 'http://192.168.1.198:3000/api/wishlist';
+  final String _baseUrl = 'http://192.168.1.13:3000/api/hotel-cards';
+  final String _wishlistUrl = 'http://192.168.1.13:3000/api/wishlist';
 
   List<HotelCardData> _allCards = [];
   List<HotelCardData> _filteredCards = [];

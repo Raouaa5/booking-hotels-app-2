@@ -139,17 +139,18 @@ class BookingSummaryScreen extends StatelessWidget {
 
                           final reservation = await bookingController.saveBooking(
                             userId: user.id,
-                            hotelId: hotel.id,
-                            hotelName: hotel.name,         // ✅
-                            hotelImageUrl: hotel.imageUrl, // ✅
-                            hotelLocation: hotel.location, // ✅
-                            hotelStars: hotel.stars,       // ✅
+                            hotelId: int.tryParse(hotel.id) ?? 0, // ✅ conversion String → int
+                            hotelName: hotel.name,
+                            hotelImageUrl: hotel.imageUrl,
+                            hotelLocation: hotel.location,
+                            hotelStars: hotel.stars,
                             roomType: roomType,
                             checkIn: checkIn!,
                             checkOut: checkOut!,
                             guests: guests,
                             totalPrice: price,
                           );
+
                           if (reservation != null) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('✅ Saved to My Bookings!')),

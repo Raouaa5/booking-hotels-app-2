@@ -21,7 +21,7 @@ class SignupController extends ChangeNotifier {
     try {
       // 🔁 Utilise la même IP que dans ton LoginScreen
       final response = await http.post(
-        Uri.parse('http://192.168.1.198:3000/api/signup'),
+        Uri.parse('http://192.168.1.13:3000/api/signup'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'username': username,

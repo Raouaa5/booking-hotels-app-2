@@ -24,11 +24,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // 🔹 Local state (no provider!)
   bool _isLoading = false;
   String? _authError;
 
-  // 🔹 Instantiate controller directly (singleton or per-screen — both ok for auth)
   final AuthController _authController = AuthController();
 
   @override
@@ -38,9 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // 🔑 Identical forgot password flow — just use _authController directly
   Future<void> _showForgotPasswordFlow(BuildContext context) async {
-    // Étape 1 : Saisir l'email
     final emailController = TextEditingController();
     final emailFormKey = GlobalKey<FormState>();
 
@@ -57,17 +53,20 @@ class _LoginScreenState extends State<LoginScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: Text('Réinitialisation mot de passe'),
+              title: const Text('Réinitialisation mot de passe'),
               content: Form(
                 key: emailFormKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Entrez votre email pour recevoir un code de réinitialisation.', style: TextStyle(fontSize: 14)),
+                    const Text(
+                      'Entrez votre email pour recevoir un code de réinitialisation.',
+                      style: TextStyle(fontSize: 14),
+                    ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: emailController,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         hintText: 'Votre email',
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
@@ -77,19 +76,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     if (_authError != null)
-                      Text(_authError!, style: TextStyle(color: Colors.red, fontSize: 13)),
+                      Text(_authError!,
+                          style:
+                          const TextStyle(color: Colors.red, fontSize: 13)),
                   ],
                 ),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Annuler')),
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Annuler')),
                 ElevatedButton(
                   onPressed: _isLoading
                       ? null
                       : () async {
                     if (emailFormKey.currentState!.validate()) {
                       setState(() => _isLoading = true);
-                      final success = await _authController.forgotPassword(emailController.text.trim());
+                      final success = await _authController
+                          .forgotPassword(emailController.text.trim());
                       setState(() => _isLoading = false);
                       if (success) {
                         Navigator.pop(ctx, true);
@@ -102,9 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation(Colors.white)),
+                    child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation(Colors.white)),
                   )
-                      : Text('Envoyer le code'),
+                      : const Text('Envoyer le code'),
                 ),
               ],
             );
@@ -115,22 +120,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (emailSubmitted != true) return;
 
-    // Étape 2 : Saisir code + nouveau mot de passe
+    // Step 2: reset password flow
     final codeController = TextEditingController();
     final passwordController = TextEditingController();
     final passwordConfirmController = TextEditingController();
     final resetFormKey = GlobalKey<FormState>();
 
     String? validateCode(String? value) =>
-        (value == null || value.isEmpty) ? 'Code requis' :
-        (value.length != 6 || !RegExp(r'^\d{6}$').hasMatch(value)) ? 'Code à 6 chiffres' : null;
+        (value == null || value.isEmpty)
+            ? 'Code requis'
+            : (value.length != 6 || !RegExp(r'^\d{6}$').hasMatch(value))
+            ? 'Code à 6 chiffres'
+            : null;
 
     String? validatePassword(String? value) =>
-        (value == null || value.isEmpty) ? 'Mot de passe requis' :
-        (value.length < 6) ? 'Au moins 6 caractères' : null;
+        (value == null || value.isEmpty)
+            ? 'Mot de passe requis'
+            : (value.length < 6)
+            ? 'Au moins 6 caractères'
+            : null;
 
     String? validatePasswordMatch(String? value) =>
-        passwordController.text != passwordConfirmController.text ? 'Les mots de passe ne correspondent pas' : null;
+        passwordController.text != passwordConfirmController.text
+            ? 'Les mots de passe ne correspondent pas'
+            : null;
 
     await showDialog(
       context: context,
@@ -138,54 +151,60 @@ class _LoginScreenState extends State<LoginScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: Text('Nouveau mot de passe'),
-              content: Form(
-                key: resetFormKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: codeController,
-                      decoration: InputDecoration(
-                        hintText: 'Code à 6 chiffres',
-                        prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
+              title: const Text('Nouveau mot de passe'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: resetFormKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: codeController,
+                        decoration: const InputDecoration(
+                          hintText: 'Code à 6 chiffres',
+                          prefixIcon: Icon(Icons.lock_outline),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: validateCode,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => resetFormKey.currentState?.validate(),
                       ),
-                      validator: validateCode,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => resetFormKey.currentState?.validate(),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: passwordController,
-                      decoration: InputDecoration(
-                        hintText: 'Nouveau mot de passe',
-                        prefixIcon: Icon(Icons.lock),
-                        border: OutlineInputBorder(),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: passwordController,
+                        decoration: const InputDecoration(
+                          hintText: 'Nouveau mot de passe',
+                          prefixIcon: Icon(Icons.lock),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: validatePassword,
+                        obscureText: true,
+                        onChanged: (_) => resetFormKey.currentState?.validate(),
                       ),
-                      validator: validatePassword,
-                      obscureText: true,
-                      onChanged: (_) => resetFormKey.currentState?.validate(),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: passwordConfirmController,
-                      decoration: InputDecoration(
-                        hintText: 'Confirmer le mot de passe',
-                        prefixIcon: Icon(Icons.lock_outline),
-                        border: OutlineInputBorder(),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: passwordConfirmController,
+                        decoration: const InputDecoration(
+                          hintText: 'Confirmer le mot de passe',
+                          prefixIcon: Icon(Icons.lock_outline),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: validatePasswordMatch,
+                        obscureText: true,
                       ),
-                      validator: validatePasswordMatch,
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 12),
-                    if (_authError != null)
-                      Text(_authError!, style: TextStyle(color: Colors.red, fontSize: 13)),
-                  ],
+                      const SizedBox(height: 12),
+                      if (_authError != null)
+                        Text(_authError!,
+                            style: const TextStyle(
+                                color: Colors.red, fontSize: 13)),
+                    ],
+                  ),
                 ),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Annuler')),
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Annuler')),
                 ElevatedButton(
                   onPressed: _isLoading
                       ? null
@@ -202,8 +221,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(success ? 'Mot de passe mis à jour !' : (_authError ?? 'Échec')),
-                            backgroundColor: success ? Colors.green : Colors.red,
+                            content: Text(success
+                                ? 'Mot de passe mis à jour !'
+                                : (_authError ?? 'Échec')),
+                            backgroundColor:
+                            success ? Colors.green : Colors.red,
                           ),
                         );
                       }
@@ -213,9 +235,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation(Colors.white)),
+                    child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation(Colors.white)),
                   )
-                      : Text('Réinitialiser'),
+                      : const Text('Réinitialiser'),
                 ),
               ],
             );
@@ -231,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         children: [
           Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               image: DecorationImage(
                 image: AssetImage('assets/images/img2.jpg'),
                 fit: BoxFit.cover,
@@ -245,126 +268,156 @@ class _LoginScreenState extends State<LoginScreen> {
                 height: MediaQuery.of(context).size.height * 0.5,
                 decoration: BoxDecoration(
                   color: AppColors.white.withOpacity(0.5),
-                  borderRadius: BorderRadius.only(
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(30),
                     topRight: Radius.circular(30),
                   ),
                 ),
                 padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      AppStrings.loginTitle,
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.black,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppStrings.loginTitle,
+                        style: TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.black,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    const SizedBox(height: 30),
-                    CustomTextField(
-                      controller: _usernameController,
-                      hintText: AppStrings.usernameHint,
-                      prefixIcon: Icons.person_outline,
-                    ),
-                    const SizedBox(height: 10),
-                    CustomTextField(
-                      controller: _passwordController,
-                      hintText: AppStrings.passwordHint,
-                      prefixIcon: Icons.lock_outline,
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: _isLoading
-                                ? null
-                                : () async {
-                              final username = _usernameController.text.trim();
-                              final password = _passwordController.text;
+                      const SizedBox(height: 30),
+                      CustomTextField(
+                        controller: _usernameController,
+                        hintText: AppStrings.usernameHint,
+                        prefixIcon: Icons.person_outline,
+                      ),
+                      const SizedBox(height: 10),
+                      CustomTextField(
+                        controller: _passwordController,
+                        hintText: AppStrings.passwordHint,
+                        prefixIcon: Icons.lock_outline,
+                        obscureText: true,
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : () async {
+                                final username =
+                                _usernameController.text.trim();
+                                final password =
+                                    _passwordController.text;
 
-                              if (username.isEmpty || password.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text("Veuillez remplir tous les champs")),
-                                );
-                                return;
-                              }
-
-                              // Inside login button onPressed:
-                              final authController = Provider.of<AuthController>(context, listen: false);
-                              final hotelCardController = Provider.of<HotelCardController>(context, listen: false);
-
-                              setState(() => _isLoading = true);
-                              final success = await authController.login(username, password);
-                              setState(() => _isLoading = false);
-
-                              if (success) {
-                                if (authController.currentUser!.isAdmin) {
-                                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => AdminHomeScreen()));
-                                } else {
-                                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => UserHomeScreen(
-                                    authController: authController,
-                                    hotelCardController: hotelCardController,
-                                  )));
+                                if (username.isEmpty || password.isEmpty) {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(
+                                      content: Text(
+                                          "Veuillez remplir tous les champs")));
+                                  return;
                                 }
 
-                              }else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(_authController.authError ?? "Identifiants invalides"),
-                                  ),
+                                final authController = Provider.of<AuthController>(
+                                    context,
+                                    listen: false);
+                                final hotelCardController =
+                                Provider.of<HotelCardController>(
+                                    context,
+                                    listen: false);
+
+                                setState(() => _isLoading = true);
+                                final success = await authController.login(
+                                    username, password);
+                                setState(() => _isLoading = false);
+
+                                if (success) {
+                                  if (authController.currentUser!.isAdmin) {
+                                    Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                AdminHomeScreen()));
+                                  } else {
+                                    Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) => UserHomeScreen(
+                                              authController:
+                                              authController,
+                                              hotelCardController:
+                                              hotelCardController,
+                                            )));
+                                  }
+                                } else {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(
+                                    content: Text(
+                                        _authController.authError ??
+                                            "Identifiants invalides"),
+                                  ));
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(color: AppColors.primary),
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.lightBlue,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              child: _isLoading
+                                  ? CircularProgressIndicator(
+                                  color: AppColors.primary)
+                                  : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(AppStrings.loginButton),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (context) =>
+                                      const SignupScreen()),
                                 );
-                              }
-                            },
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: AppColors.primary),
-                              foregroundColor: Colors.white,
-                              backgroundColor: Colors.lightBlue,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                              },
+                              style: ElevatedButton.styleFrom(
+                                foregroundColor: AppColors.black,
+                                backgroundColor: AppColors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(AppStrings.signupButton)),
                             ),
-                            child: _isLoading
-                                ? CircularProgressIndicator(color: AppColors.primary)
-                                : Text(AppStrings.loginButton),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (context) => const SignupScreen()),
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              foregroundColor: AppColors.black,
-                              backgroundColor: AppColors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: Text(AppStrings.signupButton),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () => _showForgotPasswordFlow(context),
+                        child: const Text(
+                          AppStrings.forgotPassword,
+                          style: TextStyle(
+                            color: Colors.black45,
+                            fontSize: 15,
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () => _showForgotPasswordFlow(context),
-                      child: Text(
-                        AppStrings.forgotPassword,
-                        style: TextStyle(
-                          color: Colors.black45,
-                          fontSize: 15,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

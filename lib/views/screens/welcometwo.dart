@@ -1,9 +1,10 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:booking/views/screens/public_home_screen.dart';
 
 import 'package:page_transition/page_transition.dart';
 
-import 'login_screen.dart';
+
 
 class Welcometwo extends StatelessWidget {
   const Welcometwo({super.key});
@@ -82,7 +83,7 @@ class Welcometwo extends StatelessWidget {
                               context,
                               PageTransition(
                                 type: PageTransitionType.fade,
-                                child: LoginScreen(),
+                                child: PublicHomeScreen(),
                               ),
                             );
                           },

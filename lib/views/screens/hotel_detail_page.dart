@@ -1,4 +1,5 @@
 // lib/screens/user/hotel_detail_page.dart
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -28,7 +29,7 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
   bool _isLoading = true;
   String? _error;
 
-  final String _baseUrl = 'http://192.168.1.198:3000/api/hotels';
+  final String _baseUrl = 'http://192.168.1.13:3000/api/hotels';
 
   @override
   void initState() {
@@ -46,7 +47,7 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
           _isLoading = false;
         });
       } else {
-        throw Exception('Hôtel non trouvé (HTTP ${response.statusCode})');
+        throw Exception('Hôtel non trouvé');
       }
     } on SocketException {
       setState(() {
@@ -65,25 +66,28 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
     if (imageUrl.startsWith('http')) {
       return Image.network(
         imageUrl,
-        height: 200,
+        height: 220,
         width: double.infinity,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Container(
-          height: 200,
-          color: Colors.grey[200],
+          height: 220,
+          color: Colors.grey[300],
           child: Center(child: Icon(Icons.broken_image, color: Colors.grey)),
         ),
       );
     } else {
       return Image.asset(
         imageUrl,
-        height: 200,
+        height: 220,
         width: double.infinity,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Container(
-          height: 200,
-          color: Colors.grey[200],
-          child: Center(child: Text('Image\nnon trouvée', textAlign: TextAlign.center)),
+          height: 220,
+          color: Colors.grey[300],
+          child: Center(
+            child: Text("Image non trouvée",
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+          ),
         ),
       );
     }
@@ -120,6 +124,7 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
     final nights = widget.checkIn != null && widget.checkOut != null
         ? widget.checkOut!.difference(widget.checkIn!).inDays
         : 0;
+
     final estimatedPrice = hotel.calculateEstimatedPrice(
       checkIn: widget.checkIn,
       checkOut: widget.checkOut,
@@ -131,10 +136,7 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: BackButton(color: Colors.black),
         actions: [
           IconButton(
             icon: Icon(Icons.chat_bubble_outline, color: Colors.black),
@@ -142,171 +144,128 @@ class _HotelDetailPageState extends State<HotelDetailPage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+
+      // 🔥 FIX: bottom bar detached → NO OVERFLOW EVER
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.grey[100],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 4,
+              offset: Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Row(
           children: [
-            // Image + Étoiles + Cœur
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: _buildImage(hotel.imageUrl),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.yellow[700],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.star, color: Colors.white, size: 16),
-                        Text(
-                          '${hotel.stars}',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: CircleAvatar(
-                    backgroundColor: Colors.white.withOpacity(0.8),
-                    child: Icon(Icons.favorite_border, color: Colors.red),
-                  ),
-                ),
-              ],
-            ),
-
-            SizedBox(height: 16),
-
-            // Nom + Localisation
-            Text(
-              hotel.name,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 4),
-            Text(
-              hotel.location.toLowerCase(),
-              style: TextStyle(color: Colors.grey),
-            ),
-
-            // 🔹 Dates & guests sélectionnés
-            if (widget.checkIn != null && widget.checkOut != null)
-              Container(
-                margin: EdgeInsets.symmetric(vertical: 8),
-                padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${widget.checkIn!.toLocal().day}/${widget.checkIn!.toLocal().month} → '
-                      '${widget.checkOut!.toLocal().day}/${widget.checkOut!.toLocal().month} • '
-                      '${widget.guests} guest${widget.guests > 1 ? 's' : ''}',
-                  style: TextStyle(color: Colors.blue, fontSize: 12),
-                ),
-              ),
-
-            SizedBox(height: 24),
-
-            // Description
-            Text(
-              hotel.description,
-              style: TextStyle(fontSize: 16, height: 1.5),
-            ),
-
-            SizedBox(height: 32),
-
-            // Facilities
-            Text(
-              'HOTEL FACILITIES',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: hotel.facilities.map(_buildFacilityTag).toList(),
-            ),
-
-            SizedBox(height: 40),
-
-            // 🔹 Pricing + Bouton
-            Container(
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total TND ${(estimatedPrice ?? 0.0).toStringAsFixed(0)}',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
-                        if (nights > 0)
-                          Text(
-                            'for $nights night${nights > 1 ? 's' : ''}',
-                            style: TextStyle(color: Colors.grey),
-                          )
-                        else
-                          Text(
-                            'Select dates to see price',
-                            style: TextStyle(color: Colors.orange, fontSize: 12),
-                          ),
-                      ],
-                    ),
+                  Text(
+                    'Total TND ${(estimatedPrice ?? 0.0).toStringAsFixed(0)}',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(width: 12),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (widget.checkIn == null || widget.checkOut == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Veuillez sélectionner des dates.'),
-                            backgroundColor: Colors.orange,
-                          ),
-                        );
-                        return;
-                      }
-
-                      Navigator.pushNamed(
-                        context,
-                        '/hotel-rooms',
-                        arguments: {
-                          'hotel': hotel,
-                          'checkIn': widget.checkIn,
-                          'checkOut': widget.checkOut,
-                          'guests': widget.guests,
-                        },
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF00AEEF),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    ),
-                    child: Text(
-                      'Select rooms',
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
+                  if (nights > 0)
+                    Text(
+                      'for $nights night${nights > 1 ? 's' : ''}',
+                      style: TextStyle(color: Colors.grey),
+                    )
                 ],
               ),
             ),
+            ElevatedButton(
+              onPressed: () {
+                if (widget.checkIn == null || widget.checkOut == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Veuillez sélectionner des dates.'),
+                      backgroundColor: Colors.orange,
+                    ),
+                  );
+                  return;
+                }
+                Navigator.pushNamed(
+                  context,
+                  '/hotel-rooms',
+                  arguments: {
+                    'hotel': hotel,
+                    'checkIn': widget.checkIn,
+                    'checkOut': widget.checkOut,
+                    'guests': widget.guests,
+                  },
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(0xFF00AEEF),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              ),
+              child: Text("Select rooms", style: TextStyle(color: Colors.white)),
+            ),
           ],
+        ),
+      ),
+
+      // 🔥 SAFE SCROLL VIEW FOR ALL CONTENT
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: _buildImage(hotel.imageUrl),
+              ),
+
+              SizedBox(height: 16),
+
+              Text(hotel.name, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              SizedBox(height: 4),
+              Text(hotel.location, style: TextStyle(color: Colors.grey[600])),
+
+              SizedBox(height: 12),
+
+              if (widget.checkIn != null && widget.checkOut != null)
+                Container(
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.blue[50],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    "${widget.checkIn!.day}/${widget.checkIn!.month} → "
+                        "${widget.checkOut!.day}/${widget.checkOut!.month} • ${widget.guests} guest${widget.guests > 1 ? 's' : ''}",
+                    style: TextStyle(color: Colors.blue, fontSize: 12),
+                  ),
+                ),
+
+              SizedBox(height: 22),
+
+              Text(
+                hotel.description,
+                style: TextStyle(fontSize: 16, height: 1.5),
+              ),
+
+              SizedBox(height: 26),
+
+              Text("HOTEL FACILITIES",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              SizedBox(height: 8),
+
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: hotel.facilities.map(_buildFacilityTag).toList(),
+              ),
+
+              SizedBox(height: 80), // space before bottom bar
+            ],
+          ),
         ),
       ),
     );

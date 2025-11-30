@@ -5,7 +5,7 @@ import 'dart:convert';
 import '../models/reservation.dart';
 
 class BookingController extends ChangeNotifier {
-  final String _baseUrl = 'http://192.168.1.198:3000/api';
+  final String _baseUrl = 'http://192.168.1.13:3000/api';
 
   bool _isLoading = false;
   String? _error;
@@ -20,7 +20,7 @@ class BookingController extends ChangeNotifier {
 
   Future<Reservation?> saveBooking({
     required String userId,
-    required String hotelId,
+    required int hotelId,
     required String hotelName,     // ✅ Nouveau
     required String hotelImageUrl, // ✅ Nouveau
     required String hotelLocation, // ✅ Nouveau
@@ -44,14 +44,14 @@ class BookingController extends ChangeNotifier {
         'hotelLocation': hotelLocation, // ✅
         'hotelStars': hotelStars,     // ✅
         'roomType': roomType,
-        'checkIn': checkIn.toIso8601String().split('T')[0],
-        'checkOut': checkOut.toIso8601String().split('T')[0],
+        'checkIn': checkIn.toIso8601String(),
+        'checkOut': checkOut.toIso8601String(),
         'guests': guests,
         'totalPrice': totalPrice.toStringAsFixed(2), // ✅ Toujours 2 décimales
       };
 
       print('📤 Sending hotel data: ${hotelName}, ${hotelImageUrl}'); // Pour debug
-
+      print('📤 Payload: $payload');
       final response = await http.post(
         Uri.parse('$_baseUrl/reservations/save'),
         headers: {'Content-Type': 'application/json'},

@@ -4,6 +4,7 @@ import 'package:carousel_slider/carousel_slider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/hotel_card_controller.dart';
 import '../../models/HotelCardData.dart';
+import '../screens/profile_screen.dart';
 
 class UserHomeScreen extends StatefulWidget {
   final AuthController authController;
@@ -29,8 +30,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   void initState() {
     super.initState();
     _locationController = TextEditingController();
-
-    // 🔹 Listen to text changes → filter cards
     _locationController.addListener(_onLocationChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -45,30 +44,21 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   void _initData() {
     final user = widget.authController.currentUser;
     if (user == null) {
-      // Optional: handle guest mode or redirect
       debugPrint('⚠️ No user logged in');
       return;
     }
 
-    // 🔁 Load cards → then init favorites
     widget.hotelCardController.loadCards().then((_) {
       if (!mounted) return;
-      debugPrint('✅ Cards loaded: ${widget.hotelCardController.filteredCardsCount}');
       if (widget.hotelCardController.error != null) {
         _showError(widget.hotelCardController.error!);
         return;
       }
 
-      widget.hotelCardController.initFavorites(user.id).then((_) {
-        if (!mounted) return;
-        debugPrint('✅ Favorites synced: ${widget.hotelCardController.favoriteIdsCount}');
-        // UI auto-updates via addListener
-      }).catchError((e) {
-        debugPrint('❌ initFavorites error: $e');
+      widget.hotelCardController.initFavorites(user.id).catchError((e) {
         if (mounted) _showError('Erreur chargement favoris');
       });
     }).catchError((e) {
-      debugPrint('❌ loadCards error: $e');
       if (mounted) _showError('Impossible de charger les hôtels');
     });
   }
@@ -104,7 +94,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Hello,', style: TextStyle(fontSize: 16, color: Color(0xFF7A7A7A))),
+                      const Text(
+                        'Hello,',
+                        style: TextStyle(fontSize: 16, color: Color(0xFF7A7A7A)),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         widget.authController.currentUser?.username ?? 'Utilisateur',
@@ -112,16 +105,23 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       ),
                     ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Color(0xFFF0F0F0), shape: BoxShape.circle),
-                    child: const Icon(Icons.person_2, color: Colors.black),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ProfileScreen(
+                              authController: widget.authController),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.person, color: Colors.black),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
 
-              // 🔹 Search Section
+              // Search Section
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
@@ -145,11 +145,11 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         border: InputBorder.none,
                         filled: true,
                         fillColor: const Color(0xFFF8F8F8),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        contentPadding:
+                        const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
                       ),
                     ),
                     const SizedBox(height: 8),
-
                     Row(
                       children: [
                         Expanded(
@@ -167,14 +167,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 });
                               }
                             },
-                            icon: Icon(Icons.calendar_today_outlined, size: 20, color: Color(0xFF7A7A7A)),
+                            icon: const Icon(Icons.calendar_today_outlined,
+                                size: 20, color: Color(0xFF7A7A7A)),
                             label: Text(
                               _checkInDate?.toString().split(' ')[0] ?? 'Check in',
-                              style: TextStyle(color: Colors.black),
+                              style: const TextStyle(color: Colors.black),
                             ),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 6),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8)),
                               backgroundColor: const Color(0xFFF8F8F8),
                             ),
                           ),
@@ -185,13 +187,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                             onPressed: () async {
                               if (_checkInDate == null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Veuillez sélectionner une date d\'arrivée')),
+                                  const SnackBar(
+                                      content: Text(
+                                          'Veuillez sélectionner une date d\'arrivée')),
                                 );
                                 return;
                               }
                               final date = await showDatePicker(
                                 context: context,
-                                initialDate: _checkOutDate ?? _checkInDate!.add(const Duration(days: 1)),
+                                initialDate: _checkOutDate ??
+                                    _checkInDate!.add(const Duration(days: 1)),
                                 firstDate: _checkInDate!,
                                 lastDate: DateTime(2030),
                               );
@@ -201,14 +206,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 });
                               }
                             },
-                            icon: Icon(Icons.calendar_today_outlined, size: 20, color: Color(0xFF7A7A7A)),
+                            icon: const Icon(Icons.calendar_today_outlined,
+                                size: 20, color: Color(0xFF7A7A7A)),
                             label: Text(
                               _checkOutDate?.toString().split(' ')[0] ?? 'Check out',
-                              style: TextStyle(color: Colors.black),
+                              style: const TextStyle(color: Colors.black),
                             ),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 6),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8)),
                               backgroundColor: const Color(0xFFF8F8F8),
                             ),
                           ),
@@ -216,17 +223,18 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-
                     Row(
                       children: [
-                        Icon(Icons.person_outline, size: 20, color: Color(0xFF7A7A7A)),
+                        const Icon(Icons.person_outline,
+                            size: 20, color: Color(0xFF7A7A7A)),
                         const SizedBox(width: 8),
-                        Text('Guests', style: TextStyle(color: Color(0xFF7A7A7A))),
+                        const Text('Guests',
+                            style: TextStyle(color: Color(0xFF7A7A7A))),
                         const SizedBox(width: 8),
                         Row(
                           children: [
                             IconButton(
-                              icon: Icon(Icons.remove, size: 20),
+                              icon: const Icon(Icons.remove, size: 20),
                               onPressed: () {
                                 if (_guests > 1) {
                                   setState(() {
@@ -235,9 +243,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 }
                               },
                             ),
-                            Text('$_guests', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            Text('$_guests',
+                                style: const TextStyle(fontWeight: FontWeight.bold)),
                             IconButton(
-                              icon: Icon(Icons.add, size: 20),
+                              icon: const Icon(Icons.add, size: 20),
                               onPressed: () {
                                 setState(() {
                                   _guests++;
@@ -249,7 +258,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -267,12 +275,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF4C9FC1),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         child: const Text(
                           'Search',
-                          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -281,31 +293,34 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               ),
               const SizedBox(height: 16),
 
+              // Explore Hotels
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Explore Hotels',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.cyan),
+                    style: TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.bold, color: Colors.cyan),
                   ),
                   TextButton(
                     onPressed: () {
                       Navigator.pushNamed(context, '/explore');
                     },
-                    child: const Text('See more', style: TextStyle(color: Color(0xFF3A3A3A))),
+                    child: const Text('See more',
+                        style: TextStyle(color: Color(0xFF3A3A3A))),
                   ),
                 ],
               ),
-              const SizedBox(height: 35),
+              const SizedBox(height: 20),
 
-              // ✅ CAROUSEL — manually listening to changes
+              // Carousels
               _HotelCarouselSection(
                 hotelCardController: widget.hotelCardController,
                 authController: widget.authController,
                 userId: widget.authController.currentUser?.id ?? '0',
-                checkIn: _checkInDate,      // ←
-                checkOut: _checkOutDate,    // ←
-                guests: _guests,            // ←
+                checkIn: _checkInDate,
+                checkOut: _checkOutDate,
+                guests: _guests,
               ),
             ],
           ),
@@ -319,36 +334,47 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               Navigator.pushNamed(context, '/wishlist');
               break;
             case 2:
-              Navigator.pushNamed(context, '/profile');
+              Navigator.pushNamed(context, '/booking-history'); // ✅ updated
               break;
           }
         },
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Wishlist'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_filled),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite_border),
+            label: 'Wishlist',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.history),
+            label: 'History',
+          ),
         ],
       ),
     );
   }
 }
 
-// 🔹 Isolated widget that listens to HotelCardController changes
+// -----------------------
+// Hotel Carousel Section
+// -----------------------
 class _HotelCarouselSection extends StatefulWidget {
   final HotelCardController hotelCardController;
   final AuthController authController;
   final String userId;
-  final DateTime? checkIn;      // ← ajout
-  final DateTime? checkOut;     // ← ajout
-  final int guests;             // ← ajout
+  final DateTime? checkIn;
+  final DateTime? checkOut;
+  final int guests;
 
   const _HotelCarouselSection({
     required this.hotelCardController,
     required this.authController,
     required this.userId,
-    required this.checkIn,      // ←
-    required this.checkOut,     // ←
-    required this.guests,       // ←
+    required this.checkIn,
+    required this.checkOut,
+    required this.guests,
   });
 
   @override
@@ -376,90 +402,92 @@ class _HotelCarouselSectionState extends State<_HotelCarouselSection> {
 
   @override
   Widget build(BuildContext context) {
-    final user = widget.authController.currentUser;
-
-    if (user == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     final controller = widget.hotelCardController;
-
-    if (controller.isLoading) {
-      return SizedBox(
-        height: 220,
-        child: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (controller.error != null) {
-      return SizedBox(
-        height: 220,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.error, color: Colors.red),
-              const SizedBox(height: 8),
-              Text(controller.error!),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: () => controller.loadCards(),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     final cards = controller.cards;
-    if (cards.isEmpty) {
-      return SizedBox(
-        height: 220,
-        child: const Center(child: Text('Aucun hôtel disponible')),
-      );
-    }
 
-    return CarouselSlider.builder(
-      itemCount: cards.length,
-      options: CarouselOptions(
-        enlargeCenterPage: true,
-        viewportFraction: 0.85,
-        autoPlay: true,
-        autoPlayInterval: const Duration(seconds: 4),
-        pauseAutoPlayOnTouch: true,
-        height: 220,
-      ),
-      itemBuilder: (context, index, realIndex) {
-        return _HotelCardExactMatch(
-          card: cards[index],
-          userId: widget.userId,
-          hotelCardController: widget.hotelCardController,
-          checkIn: widget.checkIn,      // ←
-          checkOut: widget.checkOut,    // ←
-          guests: widget.guests,        // ←
-        );
-      },
+    final topRated = List<HotelCardData>.from(cards)
+      ..sort((a, b) => b.stars.compareTo(a.stars));
+    final lowestPrice = List<HotelCardData>.from(cards)
+      ..sort((a, b) => a.pricePerMonth.compareTo(b.pricePerMonth));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildCarousel("Recommended Hotels", cards),
+        _buildCarousel("Top Rated Hotels ⭐", topRated),
+        _buildCarousel("Lowest Price Hotels 💸", lowestPrice),
+      ],
+    );
+  }
+
+  Widget _buildCarousel(String title, List<HotelCardData> list) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(title,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        ),
+        CarouselSlider.builder(
+          itemCount: list.isNotEmpty ? list.length : 3,
+          options: CarouselOptions(
+            enlargeCenterPage: true,
+            viewportFraction: 0.8,
+            autoPlay: true,
+            autoPlayInterval: const Duration(seconds: 4),
+            height: 220,
+          ),
+          itemBuilder: (context, index, realIndex) {
+            final card = list.isNotEmpty ? list[index] : _randomHotel();
+            return _HotelCardExactMatch(
+              card: card,
+              userId: widget.userId,
+              hotelCardController: widget.hotelCardController,
+              checkIn: widget.checkIn,
+              checkOut: widget.checkOut,
+              guests: widget.guests,
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  HotelCardData _randomHotel() {
+    return HotelCardData(
+      id: '0',
+      hotelId: '0',
+      name: 'Hotel Sample',
+      location: 'City Sample',
+      stars: 3,
+      pricePerMonth: 100,
+      imageUrl: '',
+      isFavorite: false,
+      facilitiesPreview: [],
     );
   }
 }
 
-// 🔹 Card — accept controller to avoid context.read
+// -----------------------
+// Hotel Card Widget
+// -----------------------
 class _HotelCardExactMatch extends StatelessWidget {
   final HotelCardData card;
   final String userId;
   final HotelCardController hotelCardController;
-  final DateTime? checkIn;      // ←
-  final DateTime? checkOut;     // ←
-  final int guests;             // ←
+  final DateTime? checkIn;
+  final DateTime? checkOut;
+  final int guests;
 
   const _HotelCardExactMatch({
     required this.card,
     required this.userId,
     required this.hotelCardController,
-    required this.checkIn,      // ←
-    required this.checkOut,     // ←
-    required this.guests,       // ←
+    required this.checkIn,
+    required this.checkOut,
+    required this.guests,
   });
 
   @override
@@ -467,16 +495,12 @@ class _HotelCardExactMatch extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         if (card.hotelId?.isNotEmpty == true) {
-          Navigator.pushNamed(
-            context,
-            '/hotel',
-            arguments: {
-              'hotelId': card.hotelId,
-              'checkIn': checkIn,        // ✅ maintenant disponible
-              'checkOut': checkOut,      // ✅
-              'guests': guests,          // ✅
-            },
-          );
+          Navigator.pushNamed(context, '/hotel', arguments: {
+            'hotelId': card.hotelId,
+            'checkIn': checkIn,
+            'checkOut': checkOut,
+            'guests': guests,
+          });
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Hôtel non disponible')),
@@ -499,10 +523,7 @@ class _HotelCardExactMatch extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: _buildImage(card.imageUrl),
-              ),
+              AspectRatio(aspectRatio: 16 / 9, child: _buildImage(card.imageUrl)),
               Positioned(
                 top: 8,
                 left: 8,
@@ -517,14 +538,11 @@ class _HotelCardExactMatch extends StatelessWidget {
                     children: [
                       const Icon(Icons.star, color: Colors.white, size: 12),
                       const SizedBox(width: 1),
-                      Text(
-                        '${card.stars}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      Text('${card.stars}',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -573,19 +591,17 @@ class _HotelCardExactMatch extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              card.name,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            Text(card.name,
+                                style: const TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.bold),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 2),
-                            Text(
-                              card.location,
-                              style: const TextStyle(fontSize: 11, color: Colors.grey),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            Text(card.location,
+                                style:
+                                const TextStyle(fontSize: 11, color: Colors.grey),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
@@ -593,18 +609,14 @@ class _HotelCardExactMatch extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            '${card.pricePerMonth.toStringAsFixed(0)} TND',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF00AEEF),
-                            ),
-                          ),
-                          const Text(
-                            'per month',
-                            style: TextStyle(fontSize: 10, color: Colors.grey),
-                          ),
+                          Text('${card.pricePerMonth.toStringAsFixed(0)} TND',
+                              style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF00AEEF))),
+                          const Text('per month',
+                              style:
+                              TextStyle(fontSize: 10, color: Colors.grey)),
                         ],
                       ),
                     ],
@@ -619,28 +631,23 @@ class _HotelCardExactMatch extends StatelessWidget {
   }
 
   Widget _buildImage(String imageUrl) {
-    String url = imageUrl.isEmpty ? '' : imageUrl;
-    if (!url.contains('.') && !url.startsWith('http')) {
-      url = '$url.jpg';
-    }
+    if (imageUrl.isEmpty) return _imagePlaceholder();
 
-    if (url.isEmpty) return _imagePlaceholder();
-
-    if (url.startsWith('http')) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        loadingBuilder: (context, child, progress) =>
-        progress == null ? child : const Center(child: CircularProgressIndicator()),
-        errorBuilder: (context, error, stack) => _imagePlaceholder(),
-      );
-    } else {
+    if (!imageUrl.startsWith('http')) {
       return Image.asset(
-        url,
+        imageUrl,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stack) => _imagePlaceholder(),
+        errorBuilder: (context, error, stackTrace) => _imagePlaceholder(),
       );
     }
+
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) =>
+      progress == null ? child : const Center(child: CircularProgressIndicator()),
+      errorBuilder: (context, error, stackTrace) => _imagePlaceholder(),
+    );
   }
 
   Widget _imagePlaceholder() {
@@ -652,7 +659,7 @@ class _HotelCardExactMatch extends StatelessWidget {
           children: [
             Icon(Icons.hotel, size: 40, color: Colors.grey),
             SizedBox(height: 4),
-            Text('Image', style: TextStyle(color: Colors.grey, fontSize: 12)),
+            Text('No Image', style: TextStyle(color: Colors.grey, fontSize: 12)),
           ],
         ),
       ),

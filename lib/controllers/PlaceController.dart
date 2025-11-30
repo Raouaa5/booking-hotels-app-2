@@ -14,7 +14,7 @@ class PlaceController with ChangeNotifier {
   String? get error => _error;
 
   // 🔹 ADAPTEZ CETTE URL À VOTRE IP
-  static const String _baseUrl = 'http://192.168.1.198:3000/api/places';
+  static const String _baseUrl = 'http://192.168.1.13:3000/api/places';
 
   // 🔹 Pour la page utilisateur : filtrage par location
   Future<void> loadPlaces({String? location}) async {

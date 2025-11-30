@@ -4,7 +4,7 @@ import 'dart:convert';
 import '../models/room.dart';
 
 class RoomController extends ChangeNotifier {
-  final String _baseUrl = 'http://192.168.1.198:3000/api/rooms'; // 🔁 à configurer
+  final String _baseUrl = 'http://192.168.1.13:3000/api/rooms'; // 🔁 à configurer
 
   List<Room> _rooms = [];
   Room? _selectedRoom;
